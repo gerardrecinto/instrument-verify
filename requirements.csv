@@ -1,0 +1,9 @@
+id,text
+REQ-001,A run cannot start unless the instrument is primed and loaded
+REQ-002,A started run completes every cycle and reports DONE
+REQ-003,Abort stops a running run and reports ABORTED
+REQ-004,A temperature excursion during a run halts it with FAULT E_TEMP
+REQ-005,A stage fault during load is reported as E_STAGE and the instrument stays unloaded
+REQ-006,An unresponsive instrument surfaces E_TIMEOUT within the client timeout
+REQ-007,A dropped link surfaces ConnectionLost and the next command reconnects
+REQ-008,An unknown command is rejected and does not change instrument state
