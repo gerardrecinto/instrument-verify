@@ -1,5 +1,7 @@
 # instrument-verify-lab
 
+**Live site:** [https://gerardrecinto.github.io/instrument-verify/](https://gerardrecinto.github.io/instrument-verify/)
+
 How to verify control software for a lab instrument when you cannot put the hardware in CI: a hardware stand-in with fault injection, a C# run controller tested with MSTest against it, and a gate that fails the build if a requirement has no test.
 
 It runs on a simulator. It is not an instrument driver, and it makes no claim about any regulated process.
