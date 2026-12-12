@@ -1,78 +1,217 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>instrument-verify-lab</title><meta name="description" content="Verify lab instrument control software without hardware in CI: simulator with fault injection, C# MSTest integration tests, requirement trace gate"><link rel="icon" href="data:,">
-<meta name="color-scheme" content="light dark">
+<title>instrument-verify-lab: test instrument software with no instrument</title>
+<meta name="description" content="Verify lab instrument control software without hardware in CI: simulator with fault injection, C# MSTest integration tests, requirement trace gate">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="instrument-verify-lab"><meta property="og:description" content="Break a simulated instrument in your browser. Watch eight requirements get proven.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0f1c'/%3E%3Cpath d='M5 18h5l3-9 5 15 3-8h6' stroke='%2334d399' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#f8fafc;--fg:#0f172a;--mut:#475569;--card:#ffffffd9;--line:#cbd5e1;--link:#0e7490;--code:#eef2f7}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1120;--fg:#e2e8f0;--mut:#94a3b8;--card:#111a2fd9;--line:#243049;--link:#67e8f9;--code:#0f172a}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,Inter,sans-serif}
-a{color:var(--link)}header.top{position:sticky;top:0;z-index:5;display:flex;gap:18px;align-items:center;padding:12px max(20px,calc(50% - 560px));background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--line)}
-header.top b{margin-right:auto}header.top a{text-decoration:none;color:var(--mut);font-size:14px}header.top a:hover{color:var(--fg)}
+:root{--bg:#0a0f1c;--panel:#0f1729;--line:#1f2b45;--fg:#e6edf8;--mut:#8da0c0;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--cy:#22d3ee}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--cy)}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header.top{display:flex;align-items:center;gap:20px;padding:16px 0}header.top b{margin-right:auto}
+header.top a{color:var(--mut);text-decoration:none;font-size:14px}header.top a:hover{color:var(--fg)}
 .gh{border:1px solid var(--line);padding:5px 12px;border-radius:8px;color:var(--fg)!important}
-.hero{max-width:1120px;margin:0 auto;padding:84px 20px 40px;text-align:center}
-.hero h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}
-.hero p{max-width:46rem;margin:0 auto 14px;color:var(--mut);font-size:1.1rem}
-.cta{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
-.btn{padding:11px 20px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--fg);background:var(--card)}
-.btn.p{background:linear-gradient(100deg,#10b981,#06b6d4);color:#04201a;border:0}
-main{max-width:960px;margin:0 auto;padding:0 20px 80px}
-section{margin:44px 0}h2{font-size:1.6rem;letter-spacing:-.01em;margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;backdrop-filter:blur(6px)}
-.card p:first-child{margin-top:0}.card ul{padding-left:1.2rem}
-pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.5}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}p code,li code,td code{background:var(--code);padding:1px 5px;border-radius:5px}
-.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
-footer{text-align:center;color:var(--mut);padding:30px 20px 50px;font-size:14px}
-</style><style id="polish">/* polish:start */
-.pl-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.pl-bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;will-change:transform}
-.pl-bg i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:#10b981;animation:pl-a 26s ease-in-out infinite alternate}
-.pl-bg i:nth-child(2){width:40vmax;height:40vmax;right:-14vmax;top:8vmax;background:#06b6d4;animation:pl-b 32s ease-in-out infinite alternate}
-.pl-bg i:nth-child(3){width:36vmax;height:36vmax;left:22vw;bottom:-18vmax;background:#8b5cf6;animation:pl-c 38s ease-in-out infinite alternate}
-.pl-bg:after{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,rgba(127,127,127,.08) 1px,transparent 1px),linear-gradient(to bottom,rgba(127,127,127,.08) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 80%);mask-image:linear-gradient(180deg,#000,transparent 80%)}
-@keyframes pl-a{to{transform:translate(9vmax,7vmax) scale(1.15)}}
-@keyframes pl-b{to{transform:translate(-8vmax,10vmax) scale(.9)}}
-@keyframes pl-c{to{transform:translate(-10vmax,-6vmax) scale(1.1)}}
-.pl-bar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#10b981,#06b6d4,#8b5cf6);z-index:99;pointer-events:none}
-html.pl .pl-hide{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
-html.pl .pl-hide.pl-in{opacity:1;transform:none}
-html.pl h1{background:linear-gradient(100deg,#10b981,#06b6d4 45%,#8b5cf6);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:pl-sheen 9s ease-in-out infinite alternate}
-@keyframes pl-sheen{to{background-position:100% 0}}
-html.pl .pl-lift{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
-html.pl .pl-lift:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(6,182,212,.18);border-color:#06b6d4}
-html.pl pre{position:relative}
-.pl-copy{position:absolute;top:8px;right:8px;font:12px system-ui,sans-serif;padding:3px 9px;border-radius:6px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.15);color:inherit;cursor:pointer;opacity:0;transition:opacity .2s}
-pre:hover .pl-copy,.pl-copy:focus{opacity:1}
-@media (hover:none){.pl-copy{opacity:1}}
-html.pl header,html.pl nav{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-@media (prefers-reduced-motion:reduce){.pl-bg i,html.pl h1{animation:none}html.pl .pl-hide{opacity:1;transform:none;transition:none}.pl-bar{display:none}}
-/* polish:end */
-</style>
-</head><body>
-<header class="top"><b>instrument-verify-lab</b><a href="#s0">Run it</a><a href="#s1">What is in it</a><a href="#s2">Choices</a><a class="gh" href="https://github.com/gerardrecinto/instrument-verify">GitHub</a></header>
-<div class="hero"><h1>instrument-verify-lab</h1><p>Verify lab instrument control software without hardware in CI: simulator with fault injection, C# MSTest integration tests, requirement trace gate</p><p>How to verify control software for a lab instrument when you cannot put the hardware in CI: a hardware stand-in with fault injection, a C# run controller tested with MSTest against it, and a gate that fails the build if a requirement has no test.</p><div class="cta"><a class="btn p" href="https://github.com/gerardrecinto/instrument-verify">View the code</a><a class="btn" href="#s0">Get started</a></div></div>
-<main>
-<section id="s0"><h2>Run it</h2><div class="card"><p>Needs Python 3.10+, the .NET 6 SDK and pytest. About 2 minutes.</p>
-<pre><code>git clone https://github.com/gerardrecinto/instrument-verify-lab.git &amp;&amp; cd instrument-verify-lab
+.hero{position:relative;padding:48px 0 12px;text-align:center}
+.hero::before{content:"";position:absolute;inset:-60px 0 auto 0;height:360px;background:radial-gradient(50% 60% at 50% 0,rgba(34,211,238,.14),transparent 70%);pointer-events:none}
+.ecg{display:block;margin:0 auto 6px;width:min(520px,80%);height:60px;overflow:visible}
+.ecg path{fill:none;stroke:var(--ok);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:640;stroke-dashoffset:640;animation:ecg 3.2s linear infinite;filter:drop-shadow(0 0 6px rgba(52,211,153,.7))}
+@keyframes ecg{0%{stroke-dashoffset:640}70%,100%{stroke-dashoffset:0}}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:6px 0 14px;letter-spacing:-.02em;position:relative}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--ok),var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mut);max-width:680px;margin:0 auto 20px;font-size:18px;position:relative}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative}
+button,.btn{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:9px 16px;text-decoration:none;transition:.15s}
+button:hover,.btn:hover{border-color:var(--cy)}button:disabled{opacity:.4;cursor:not-allowed;border-color:var(--line)}
+.p{background:linear-gradient(100deg,var(--ok),var(--cy));color:#04201a;border:0;font-weight:700}.p:hover{filter:brightness(1.08)}
+section{padding:46px 0 6px}h2{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}.sub{color:var(--mut);margin:0 0 22px;max-width:720px}
+.bench{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.pipe{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.pill{font-size:12px;letter-spacing:.06em;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--mut);transition:.25s}
+.pill.on{color:#04201a;background:var(--ok);border-color:var(--ok);box-shadow:0 0 16px rgba(52,211,153,.5)}
+.pill.on.bad{background:var(--bad);border-color:var(--bad);box-shadow:0 0 16px rgba(248,113,113,.5)}
+.pill.on.amb{background:var(--warn);border-color:var(--warn);box-shadow:0 0 16px rgba(251,191,36,.45)}
+.gauges{display:flex;gap:22px;align-items:center;margin-bottom:18px}
+.ring{position:relative;width:130px;height:130px;flex:none}
+.ring svg{transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--cy);stroke-linecap:round;transition:stroke-dashoffset .3s linear,stroke .2s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px}.ring b small{display:block;font-size:11px;color:var(--mut);font-weight:400;text-align:center}
+.temp{flex:1}.temp label{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--line);margin:8px 0 4px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,var(--ok),var(--cy));transition:width .5s,background .3s}
+.bar i.hot{background:linear-gradient(90deg,var(--warn),var(--bad))}
+.temp .v{font-size:26px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row h3{width:100%;margin:8px 0 0;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.row button.f{border-style:dashed}.row button.f:hover{border-color:var(--bad)}.row button.f.armed{border-color:var(--bad);color:var(--bad)}
+.log{height:380px;overflow:auto;background:#070b15;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;line-height:1.55}
+.log div{white-space:pre-wrap;word-break:break-all;animation:in .25s}@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.log .tx{color:var(--cy)}.log .rx{color:var(--fg)}.log .er{color:var(--bad)}.log .nt{color:var(--warn)}
+.trace{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.req{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);transition:.3s}
+.req .k{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:transparent;transition:.3s}
+.req.hit{border-color:rgba(52,211,153,.55)}.req.hit .k{background:var(--ok);border-color:var(--ok);color:#04201a;box-shadow:0 0 14px rgba(52,211,153,.6);animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.35)}}
+.req small{display:block;color:var(--mut);font-size:12px}
+.meter{display:flex;align-items:center;gap:14px;margin:0 0 14px}.meter .t{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter .t i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--cy));transition:width .5s}
+.done{display:none;margin-top:14px;padding:14px 16px;border:1px solid var(--ok);border-radius:12px;background:rgba(52,211,153,.08)}.done.show{display:block;animation:in .5s}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+tr.us td{background:rgba(34,211,238,.06)}.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.y{color:var(--ok)}.n{color:var(--mut)}
+pre{background:#070b15;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:13px}
+ul.l{color:var(--mut);padding-left:20px}
+footer{text-align:center;color:var(--mut);padding:44px 0 60px;font-size:14px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+@media(max-width:820px){.bench{grid-template-columns:1fr}.gauges{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ecg path{stroke-dashoffset:0}.reveal{opacity:1;transform:none}}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+</style></head><body>
+<div class="wrap">
+<header class="top"><b>instrument-verify-lab</b><a href="#bench">Bench</a><a href="#trace">Trace</a><a href="#vs">Compared</a><a href="#run">Run it</a><a class="gh" href="https://github.com/gerardrecinto/instrument-verify">GitHub</a></header>
+
+<div class="hero">
+  <svg class="ecg" viewBox="0 0 520 60" aria-hidden="true"><path d="M0 34h150l14-26 22 48 18-34 12 12h304"/></svg>
+  <h1>Test the instrument software<br><em>with no instrument.</em></h1>
+  <p class="lead">A simulator you can break on purpose, a C# controller tested against it, and a gate that fails the build when a requirement has no test. Try the bench below.</p>
+  <div class="cta"><button class="p" id="tour" type="button">Run the guided tour</button><a class="btn" href="#run">Run it in 2 minutes</a></div>
+</div>
+
+<section id="bench" class="reveal">
+  <h2>Break it yourself</h2>
+  <p class="sub">This is a browser copy of the simulator. A script checks it answers exactly like the Python one for 34 timed commands. The lines on the right are the JSON the C# client sends and receives.</p>
+  <div class="bench">
+    <div class="card">
+      <div class="pipe" id="pipe"></div>
+      <div class="gauges">
+        <div class="ring"><svg width="130" height="130" viewBox="0 0 130 130"><circle class="bg" cx="65" cy="65" r="56"/><circle class="fg" id="arc" cx="65" cy="65" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"/></svg><b><span id="cyc">0/0<small>cycles</small></span></b></div>
+        <div class="temp"><label>Temperature</label><div class="bar"><i id="tbar"></i></div><div class="v mono" id="tval">37 C</div></div>
+      </div>
+      <div class="row"><h3>Commands</h3>
+        <button data-c='{"cmd":"PRIME"}'>PRIME</button><button data-c='{"cmd":"LOAD"}'>LOAD</button><button data-c='{"cmd":"START","cycles":10}'>START 10</button><button data-c='{"cmd":"ABORT"}'>ABORT</button><button data-c='{"cmd":"STATUS"}'>STATUS</button><button data-c='{"cmd":"REBOOT"}'>REBOOT (unknown)</button>
+        <h3>Inject a fault, then send the command it breaks</h3>
+        <button class="f" data-f="stage_stuck">stage_stuck</button><button class="f" data-f="temp_high">temp_high</button><button class="f" data-f="drop">drop</button><button class="f" data-f="hang">hang</button>
+      </div>
+    </div>
+    <div class="card"><div class="log mono" id="log" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section id="trace" class="reveal">
+  <h2>Requirements, proven as you go</h2>
+  <p class="sub">Each requirement lights up the first time you trigger it. In the repo the same eight are tied to real tests, and the build fails if one has none.</p>
+  <div class="meter"><span class="mono" id="count">0/8</span><div class="t"><i id="prog"></i></div></div>
+  <div class="trace" id="reqs"></div>
+  <div class="done" id="done"><b>8/8 demonstrated.</b> In CI this is the trace gate: 8/8 requirements traced, 11 pytest and 8 MSTest tests passing. This page shows the behavior. The tests are what prove it.</div>
+</section>
+
+<section id="vs" class="reveal">
+  <h2>How it compares</h2>
+  <p class="sub">Other tools simulate different things. Pick by what you need to verify.</p>
+  <div class="tw"><table>
+    <tr><th>Tool</th><th>What it simulates</th><th>Fault injection</th><th>Requirement gate</th><th>Typed C# client tests</th></tr>
+    <tr class="us"><td><b>instrument-verify-lab</b></td><td>An instrument control interface: states, cycles, errors</td><td class="y">Built in: stage, temperature, drop, hang</td><td class="y">Fails the build on an untested requirement</td><td class="y">MSTest, one simulator per test</td></tr>
+    <tr><td>PyVISA-sim</td><td>VISA and SCPI instruments from YAML dialogues</td><td class="n">Canned replies; faults are what you write</td><td class="n">No</td><td class="n">Python</td></tr>
+    <tr><td>Renode</td><td>Microcontrollers and SoCs running real firmware</td><td class="n">Possible through scripting</td><td class="n">No</td><td class="n">Robot Framework</td></tr>
+    <tr><td>Wokwi</td><td>Arduino and ESP32 boards</td><td class="n">Not its aim</td><td class="n">No</td><td class="n">No</td></tr>
+    <tr><td>Real hardware rig</td><td>Everything, including timing and electrical behavior</td><td class="n">Rare faults are hard or unsafe to cause</td><td class="n">Up to you</td><td class="n">Up to you</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:12px">Where the others win: Renode runs your real firmware, PyVISA-sim speaks real SCPI, and only hardware shows timing and electrical behavior. This repo is the layer above, for the control software and the evidence that it was tested.</p>
+</section>
+
+<section id="run" class="reveal">
+  <h2>Run it</h2>
+  <p class="sub">Python 3.10+, the .NET 6 SDK and pytest. About 2 minutes.</p>
+  <pre><code>git clone https://github.com/gerardrecinto/instrument-verify-lab.git &amp;&amp; cd instrument-verify-lab
 python3 -m pip install pytest
 ./scripts/verify.sh</code></pre>
-<p>You should see <code>11 passed</code>, <code>8/8 requirements traced</code> and <code>Passed! - Failed: 0, Passed: 8</code>. The trace matrix is written to <code>TRACE.md</code>.</p>
-<p>If the C# tests fail with "could not start python3", set <code>INSTRUMENT_SIM_PYTHON</code> to your Python path.</p></div></section><section id="s1"><h2>What is in it</h2><div class="card"><div class="tw"><table><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody><tr><td><code>sim/instrument_sim.py</code></td><td>Stand-in for the instrument: prime, load, run N cycles, abort. JSON lines over TCP. Faults you can inject: <code>temp_high</code>, <code>stage_stuck</code>, <code>hang</code>, <code>drop</code>.</td></tr><tr><td><code>dotnet/RunController</code></td><td>C# client. One command per connection, a timeout on every call, typed errors (<code>E_STATE</code>, <code>E_STAGE</code>, <code>E_TEMP</code>, <code>E_TIMEOUT</code>, <code>ConnectionLostException</code>). Built with analyzers and warnings as errors.</td></tr><tr><td><code>dotnet/RunController.Tests</code></td><td>8 MSTest integration tests. Each starts its own simulator on a free port, so no test depends on another.</td></tr><tr><td><code>tests/</code></td><td>11 pytest tests. Eight check the simulator itself, so a red C# test points at the controller and not the stand-in. Three test the trace gate.</td></tr><tr><td><code>requirements.csv</code> and <code>verify/tracegate.py</code></td><td>8 requirements. The gate fails if one has no test, or a test cites one that does not exist, and writes <code>TRACE.md</code>.</td></tr><tr><td><code>scripts/verify.sh</code> and <code>.github/workflows/ci.yml</code></td><td>The same three steps locally and in GitHub Actions.</td></tr></tbody></table></div></div></section><section id="s2"><h2>Choices</h2><div class="card"><ul><li><b>Simulator first, hardware later.</b> It runs on every commit and can force faults that are rare or unsafe on real hardware. It costs fidelity: timing and electrical behavior are not modeled, so it does not replace a run on the real instrument. Add a hardware lane when the simulator stops finding bugs.</li><li><b>One command per connection.</b> A dropped link cannot leave a half-open socket, and reconnect is the normal path. It costs a connect per call; a streaming status feed would need a persistent connection.</li><li><b>Trace by test name or category.</b> A requirement ID in a test is enough for a gate and needs no extra tool. It proves a test exists, not that it asserts the right thing, so a reviewer still reads the tests.</li></ul></div></section>
-</main>
-<footer>Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. <a href="https://github.com/gerardrecinto/instrument-verify">Source</a></footer>
-<script id="polish">/* polish:start */
-(function(){try{
-var d=document,h=d.documentElement;h.classList.add("pl");
-var bg=d.createElement("div");bg.className="pl-bg";bg.setAttribute("aria-hidden","true");bg.innerHTML="<i></i><i></i><i></i>";d.body.insertBefore(bg,d.body.firstChild);
-var bar=d.createElement("div");bar.className="pl-bar";bar.setAttribute("aria-hidden","true");d.body.appendChild(bar);
-var tick=false;function sp(){var m=h.scrollHeight-innerHeight;bar.style.transform="scaleX("+(m>0?Math.min(1,scrollY/m):0)+")";tick=false}
-addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(sp)}},{passive:true});sp();
-var sel="main h2,main h3,main p,main ul,main ol,main table,main pre,main details,section h2,section h3,section p,section ul,section pre,section table,.card,.step,.panel,.box,article,.tw,.stats>div";
-var els=[].slice.call(d.querySelectorAll(sel)).filter(function(e,i,a){return a.indexOf(e)===i&&!e.closest(".rv,.reveal,.pl-hide")&&!e.closest("nav,header,footer")});
-var io="IntersectionObserver" in window?new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("pl-in");io.unobserve(x.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.06}):null;
-els.forEach(function(e,i){e.classList.add("pl-hide");e.style.setProperty("--d",(i%4)*.06+"s");if(/card|step|panel|box/.test(e.className))e.classList.add("pl-lift");io?io.observe(e):e.classList.add("pl-in")});
-d.querySelectorAll("pre").forEach(function(p){if(p.querySelector(".pl-copy"))return;var b=d.createElement("button");b.type="button";b.className="pl-copy";b.textContent="Copy";b.addEventListener("click",function(){var t=p.innerText.replace(/Copy$/,"").trim();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied"},function(){b.textContent="Press Ctrl+C"});setTimeout(function(){b.textContent="Copy"},1600)});p.appendChild(b)});
-}catch(e){}})();
-/* polish:end */
+  <p class="sub">Expect <code>11 passed</code>, <code>8/8 requirements traced</code> and <code>Passed! - Failed: 0, Passed: 8</code>. If the C# tests cannot start Python, set <code>INSTRUMENT_SIM_PYTHON</code>.</p>
+  <h2 style="margin-top:26px">Not covered</h2>
+  <ul class="l"><li>No real hardware and no firmware. The simulator does not model timing or electrical behavior.</li><li>No security testing and no Windows run in CI.</li><li>A trace proves a test exists, not that it asserts the right thing. A reviewer still reads the tests.</li><li>It is not an instrument driver and makes no claim about any regulated process.</li></ul>
+</section>
+<footer>Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>.</footer>
+</div>
+
+<script src="sim.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const REQS = [
+  ["REQ-001", "A run cannot start unless the instrument is primed and loaded", "Send START before LOAD"],
+  ["REQ-002", "A started run completes every cycle and reports DONE", "PRIME, LOAD, START and wait"],
+  ["REQ-003", "Abort stops a running run and reports ABORTED", "ABORT during a run"],
+  ["REQ-004", "A temperature excursion during a run halts it with FAULT E_TEMP", "Inject temp_high, then run"],
+  ["REQ-005", "A stage fault during load is reported as E_STAGE and the instrument stays unloaded", "Inject stage_stuck, then LOAD"],
+  ["REQ-006", "An unresponsive instrument surfaces E_TIMEOUT within the client timeout", "Inject hang, then send any command"],
+  ["REQ-007", "A dropped link surfaces ConnectionLost and the next command reconnects", "Inject drop, send, then send again"],
+  ["REQ-008", "An unknown command is rejected and does not change instrument state", "Send REBOOT"],
+];
+const hit = new Set(), CLIENT_TIMEOUT = 1.5, CYCLE_S = 0.5;
+const inst = new Instrument(CYCLE_S), t0 = performance.now(), now = () => (performance.now() - t0) / 1000;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+$("reqs").innerHTML = REQS.map(([id, t, how]) => `<div class="req" id="${id}"><span class="k">&#10003;</span><div><b class="mono">${id}</b> ${t}<small>${how}</small></div></div>`).join("");
+const PIPE = ["IDLE", "PRIMED", "LOADED", "RUNNING", "DONE"];
+$("pipe").innerHTML = [...PIPE, "ABORTED", "FAULT"].map(s => `<span class="pill" data-s="${s}">${s}</span>`).join("");
+
+function mark(id) {
+  if (hit.has(id)) return; hit.add(id);
+  $(id).classList.add("hit"); $("count").textContent = hit.size + "/8"; $("prog").style.width = (hit.size / 8 * 100) + "%";
+  if (hit.size === 8) $("done").classList.add("show");
+}
+function log(cls, text) { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("log").appendChild(d); $("log").scrollTop = 1e9; }
+function render() {
+  inst.tick(now()); const s = inst.status();
+  document.querySelectorAll(".pill").forEach(p => { const on = p.dataset.s === s.state; p.className = "pill" + (on ? " on" : "") + (on && s.state === "FAULT" ? " bad" : "") + (on && s.state === "ABORTED" ? " amb" : ""); });
+  const frac = s.total ? s.cycle / s.total : 0;
+  $("arc").style.strokeDashoffset = 351.86 * (1 - frac);
+  $("arc").style.stroke = s.state === "FAULT" ? "var(--bad)" : s.state === "DONE" ? "var(--ok)" : "var(--cyan,#22d3ee)";
+  $("cyc").firstChild.textContent = s.cycle + "/" + s.total;
+  $("tbar").style.width = Math.min(100, s.temp_c / 70 * 100) + "%"; $("tbar").className = s.temp_c > 50 ? "hot" : "";
+  $("tval").textContent = s.temp_c + " C";
+  if (s.state === "DONE") mark("REQ-002");
+  if (s.state === "FAULT" && s.error === "E_TEMP") mark("REQ-004");
+}
+setInterval(render, 100);
+let afterDrop = false;
+async function send(msg) {
+  log("tx", "-> " + JSON.stringify(msg));
+  const {reply, action} = inst.handle(msg, now());
+  if (action === "drop") { await sleep(250); log("er", "<- connection closed: ConnectionLostException"); mark("REQ-007"); afterDrop = true; render(); return; }
+  if (action === "hang") { await sleep(900); log("er", `<- no reply in ${CLIENT_TIMEOUT}s: E_TIMEOUT`); mark("REQ-006"); render(); return; }
+  await sleep(120); log("rx", "<- " + JSON.stringify(reply));
+  if (afterDrop && reply.ok) { log("nt", "   next command reconnected and worked"); afterDrop = false; }
+  if (msg.cmd === "START" && reply.error === "E_STATE") mark("REQ-001");
+  if (msg.cmd === "ABORT" && reply.state === "ABORTED") mark("REQ-003");
+  if (msg.cmd === "LOAD" && reply.error === "E_STAGE") mark("REQ-005");
+  if (reply.error === "E_UNKNOWN") mark("REQ-008");
+  render();
+}
+async function inject(f) { log("nt", "   fault armed: " + f); await send({cmd: "INJECT", fault: f}); }
+document.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => send(JSON.parse(b.dataset.c)));
+document.querySelectorAll("button[data-f]").forEach(b => b.onclick = () => { b.classList.add("armed"); inject(b.dataset.f); setTimeout(() => b.classList.remove("armed"), 1500); });
+
+let touring = false;
+$("tour").onclick = async () => {
+  if (touring) return; touring = true; $("tour").disabled = true; $("bench").scrollIntoView({behavior: reduce ? "auto" : "smooth"});
+  const wait = s => sleep(s * 1000), run = async (...m) => { for (const x of m) { await send(x); await wait(.35); } };
+  await run({cmd: "START", cycles: 3});                                   // REQ-001
+  await run({cmd: "PRIME"}, {cmd: "LOAD"}, {cmd: "START", cycles: 4});    // REQ-002
+  await wait(2.6);
+  await run({cmd: "PRIME"}, {cmd: "LOAD"}, {cmd: "START", cycles: 20}); await wait(.8); await run({cmd: "ABORT"}); // REQ-003
+  await run({cmd: "PRIME"}, {cmd: "LOAD"}); await inject("temp_high"); await run({cmd: "START", cycles: 20}); await wait(1.6); // REQ-004
+  await run({cmd: "PRIME"}); await inject("stage_stuck"); await run({cmd: "LOAD"});  // REQ-005
+  await inject("hang"); await run({cmd: "STATUS"});                       // REQ-006
+  await inject("drop"); await run({cmd: "STATUS"}, {cmd: "STATUS"});      // REQ-007
+  await run({cmd: "REBOOT"});                                             // REQ-008
+  $("tour").disabled = false; touring = false; $("trace").scrollIntoView({behavior: reduce ? "auto" : "smooth"});
+};
+log("nt", "bench ready. press a command, or run the guided tour.");
+render();
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), {threshold: .1});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+setTimeout(() => document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")), 2500);
 </script>
 </body></html>
