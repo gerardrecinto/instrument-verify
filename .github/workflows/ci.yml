@@ -16,6 +16,8 @@ jobs:
           dotnet-version: "6.0.x"
       - run: python3 -m pip install pytest
       - run: ./scripts/verify.sh
+      - name: Browser simulator answers like the Python one
+        run: python3 scripts/sim_parity.py
       - uses: actions/upload-artifact@v4
         with:
           name: trace-matrix
